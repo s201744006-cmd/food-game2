@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>食物搬搬樂 - 小螞蟻問答大轉盤</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: linear-gradient(180deg, #b3e5fc 0%, #e1f5fe 68%, #9ccc65 68.5%, #8bc34a 100%);
+  }
+
+  /* 裝飾用雲朵與太陽 */
+  .cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 50px;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .cloud-1 { width: 140px; height: 46px; top: 85px; left: 6%; }
+  .cloud-1::after { content: ''; position: absolute; width: 64px; height: 64px; background: inherit; border-radius: 50%; top: -28px; left: 22px; }
+  .cloud-2 { width: 110px; height: 38px; top: 120px; right: 8%; }
+  .cloud-2::after { content: ''; position: absolute; width: 50px; height: 50px; background: inherit; border-radius: 50%; top: -22px; right: 20px; }
+
+  .sun-deco {
+    position: absolute;
+    top: 85px;
+    right: 15%;
+    width: 52px;
+    height: 52px;
+    background: #ffd54f;
+    border-radius: 50%;
+    box-shadow: 0 0 0 10px rgba(255, 213, 79, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    z-index: 1;
+    animation: pulseSun 3s infinite ease-in-out;
+  }
+
+  /* ==================== 頂部膠囊導覽列 ==================== */
+  .top-nav {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px 0;
+  }
+  .stage-pill {
+    background: #ffffff;
+    border-radius: 30px;
+    padding: 10px 22px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #37474f;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+  .nav-icons {
+    display: flex;
+    gap: 12px;
+  }
+  .circle-icon-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: none;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    color: #546e7a;
+  }
+  .circle-icon-btn:active {
+    transform: scale(0.92);
+  }
+
+  /* ==================== 主畫面容器 ==================== */
+  .screen {
+    position: absolute;
+    inset: 0;
+    padding-top: 72px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 5;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(15px);
+  }
+
+  /* 白色資訊卡片 */
+  .info-card {
+    background: #ffffff;
+    border-radius: 28px;
+    padding: 22px 32px;
+    width: 88%;
+    max-width: 760px;
+    box-shadow: 0 10px 25px rgba(2, 119, 189, 0.12);
+    text-align: center;
+    margin-top: 8px;
+  }
+  .question-text {
+    font-size: 28px;
+    font-weight: 800;
+    color: #37474f;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  /* 黃框對話氣泡 */
+  .speech-bubble {
+    position: relative;
+    background: #ffffff;
+    border: 4px solid #ffe082;
+    border-radius: 26px;
+    padding: 10px 26px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #455a64;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.06);
+    margin: 8px 0;
+    z-index: 6;
+  }
+  .speech-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 14px 12px 0;
+    border-style: solid;
+    border-color: #ffe082 transparent transparent;
+  }
+
+  .ant-character {
+    font-size: 82px;
+    line-height: 1;
+    filter: drop-shadow(0 8px 10px rgba(0,0,0,0.12));
+    animation: antBounce 2.2s infinite ease-in-out;
+    margin-bottom: 4px;
+  }
+
+  /* ==================== 底部 3D 立體大按鈕區 ==================== */
+  .bottom-dock {
+    width: 100%;
+    height: 31%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    padding: 0 24px 18px;
+  }
+
+  .btn-3d {
+    flex: 1;
+    max-width: 230px;
+    height: 150px;
+    border-radius: 28px;
+    border: 4px solid rgba(255, 255, 255, 0.65);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+    position: relative;
+  }
+  .btn-3d:active {
+    transform: translateY(7px);
+  }
+
+  .btn-blue {
+    background: linear-gradient(180deg, #64b5f6 0%, #2196f3 100%);
+    box-shadow: 0 9px 0 #1565c0, 0 14px 20px rgba(0,0,0,0.18);
+  }
+  .btn-blue:active { box-shadow: 0 2px 0 #1565c0; }
+
+  .btn-yellow {
+    background: linear-gradient(180deg, #ffd54f 0%, #ffb300 100%);
+    box-shadow: 0 9px 0 #ef6c00, 0 14px 20px rgba(0,0,0,0.18);
+  }
+  .btn-yellow:active { box-shadow: 0 2px 0 #ef6c00; }
+
+  .btn-pink {
+    background: linear-gradient(180deg, #f06292 0%, #e91e63 100%);
+    box-shadow: 0 9px 0 #ad1457, 0 14px 20px rgba(0,0,0,0.18);
+  }
+  .btn-pink:active { box-shadow: 0 2px 0 #ad1457; }
+
+  .btn-3d-emoji {
+    font-size: 58px;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,0.15));
+  }
+  .btn-3d-text {
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+
+  /* ==================== 第二頁：食物大轉盤 ==================== */
+  .wheel-container {
+    position: relative;
+    width: min(68vh, 84vw, 450px);
+    height: min(68vh, 84vw, 450px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: auto 0;
+  }
+  .wheel-pointer {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 18px solid transparent;
+    border-right: 18px solid transparent;
+    border-top: 34px solid #e91e63;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.25));
+    z-index: 20;
+  }
+  canvas#wheelCanvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 8px solid #ffffff;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+  }
+  #spin-btn {
+    position: absolute;
+    width: 20%;
+    height: 20%;
+    min-width: 70px;
+    min-height: 70px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #ffd54f 0%, #ff9800 100%);
+    border: 4px solid #ffffff;
+    color: #ffffff;
+    font-size: clamp(20px, 3.5vmin, 26px);
+    font-weight: 900;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    box-shadow: 0 6px 0 #e65100, 0 10px 20px rgba(0,0,0,0.25);
+    cursor: pointer;
+    z-index: 15;
+    transition: transform 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  #spin-btn:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #e65100;
+  }
+  #spin-btn:disabled {
+    opacity: 0.8;
+    cursor: default;
+  }
+
+  /* ==================== 彈出視窗 ==================== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(38, 50, 56, 0.55);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-card {
+    background: #ffffff;
+    border-radius: 36px;
+    padding: 34px 42px;
+    text-align: center;
+    max-width: 480px;
+    width: 88%;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.25);
+    animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  .modal-emoji {
+    font-size: 96px;
+    line-height: 1.1;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-title { font-size: 30px; font-weight: 900; color: #37474f; margin-bottom: 8px; }
+  .modal-desc { font-size: 20px; color: #607d8b; margin-bottom: 24px; font-weight: 600; }
+
+  .modal-btn-group {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+  }
+  .pill-btn {
+    border: none;
+    border-radius: 26px;
+    padding: 14px 26px;
+    font-size: 20px;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+  }
+  .pill-btn:active { transform: translateY(4px); }
+  .pill-red { background: #ef5350; box-shadow: 0 6px 0 #c62828; }
+  .pill-yellow { background: #ffb300; box-shadow: 0 6px 0 #ef6c00; }
+  .pill-green { background: #66bb6a; box-shadow: 0 6px 0 #2e7d32; }
+
+  @keyframes antBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes pulseSun {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.75); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="cloud cloud-1"></div>
+  <div class="cloud cloud-2"></div>
+  <div class="sun-deco">😊</div>
+
+  <!-- 頂部膠囊狀態列 -->
+  <div class="top-nav">
+    <div class="stage-pill">
+      <span>🐜</span>
+      <span id="stage-label">階段 1：小螞蟻問答</span>
+    </div>
+    <div class="nav-icons">
+      <button class="circle-icon-btn" onclick="toggleSound()" id="sound-btn" title="音效開關">🔊</button>
+      <button class="circle-icon-btn" onclick="resetToQuiz()" title="重新開始">↻</button>
+    </div>
+  </div>
+
+  <!-- 第一關：問答頁面 -->
+  <div id="quiz-screen" class="screen">
+    <div class="info-card">
+      <p class="question-text">現場的食物中，哪一種是螞蟻不會吃的？</p>
+    </div>
+
+    <div style="display:flex; flex-direction:column; align-items:center;">
+      <div class="speech-bubble">點點下面的按鈕選答案吧～</div>
+      <div class="ant-character">🐜</div>
+    </div>
+
+    <div class="bottom-dock">
+      <button class="btn-3d btn-blue" onclick="checkAnswer('A')">
+        <span class="btn-3d-emoji">🍉</span>
+        <span class="btn-3d-text">A. 西瓜</span>
+      </button>
+      <button class="btn-3d btn-yellow" onclick="checkAnswer('B')">
+        <span class="btn-3d-emoji">🌰</span>
+        <span class="btn-3d-text">B. 榛果</span>
+      </button>
+      <button class="btn-3d btn-pink" onclick="checkAnswer('C')">
+        <span class="btn-3d-emoji">🍎</span>
+        <span class="btn-3d-text">C. 蘋果</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 第二關：轉盤頁面 -->
+  <div id="wheel-screen" class="screen hidden">
+    <div class="speech-bubble" style="margin-top: 4px;">答對啦！按中間「轉！」抽取食物～</div>
+
+    <div class="wheel-container">
+      <div class="wheel-pointer"></div>
+      <canvas id="wheelCanvas" width="760" height="760"></canvas>
+      <button id="spin-btn" onclick="spinWheel()">轉！</button>
+    </div>
+
+    <div style="height: 16px;"></div>
+  </div>
+
+  <!-- 答錯提示彈窗 -->
+  <div id="wrong-modal" class="modal-overlay">
+    <div class="modal-card" style="border: 6px solid #ef5350;">
+      <div class="modal-emoji">❌</div>
+      <div class="modal-title" style="color:#c62828;">哎呀！答錯囉</div>
+      <div class="modal-desc">小螞蟻很喜歡吃這個喔，再試一次吧！</div>
+      <button class="pill-btn pill-red" onclick="closeWrongModal()">再答一次 ↻</button>
+    </div>
+  </div>
+
+  <!-- 轉盤抽中結果彈窗 -->
+  <div id="result-modal" class="modal-overlay">
+    <div class="modal-card" style="border: 6px solid #8bc34a;">
+      <div class="modal-emoji" id="res-emoji">🍉</div>
+      <div class="modal-title" id="res-name" style="margin-bottom: 24px;">抽中：西瓜！</div>
+      <div class="modal-btn-group">
+        <button class="pill-btn pill-yellow" onclick="closeResultModal()">再轉一次</button>
+        <button class="pill-btn pill-green" onclick="resetToQuiz()">下一組開始 ↻</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const CUTE_PUMPKIN_SVG = `
+    <svg width="104" height="104" viewBox="0 0 100 100">
+      <path d="M47 26 Q50 12 58 14 Q55 22 53 27 Z" fill="#558b2f"/>
+      <ellipse cx="32" cy="56" rx="18" ry="26" fill="#ef6c00"/>
+      <ellipse cx="68" cy="56" rx="18" ry="26" fill="#ef6c00"/>
+      <ellipse cx="41" cy="56" rx="17" ry="28" fill="#f57c00"/>
+      <ellipse cx="59" cy="56" rx="17" ry="28" fill="#f57c00"/>
+      <ellipse cx="50" cy="56" rx="15" ry="29" fill="#ff9800"/>
+      <ellipse cx="45" cy="48" rx="4" ry="12" fill="rgba(255,255,255,0.35)"/>
+    </svg>`;
+
+  const SLICES = [
+    { name: '西瓜',     emoji: '🍉', color: '#ff8a80' },
+    { name: '南瓜',     type: 'pumpkin', color: '#ffd180' },
+    { name: '榛果',     emoji: '🌰', color: '#d7ccc8' },
+    { name: '士多啤梨', emoji: '🍓', color: '#f48fb1' },
+    { name: '車厘子',   emoji: '🍒', color: '#ce93d8' },
+    { name: '菠蘿',     emoji: '🍍', color: '#fff59d' },
+    { name: '香蕉',     emoji: '🍌', color: '#a5d6a7' }
+  ];
+
+  let soundEnabled = true;
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+  }
+
+  function playSound(type) {
+    if (!soundEnabled) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'correct') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.1);
+      osc.frequency.setValueAtTime(783.99, now + 0.2);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+      osc.start(now); osc.stop(now + 0.4);
+    } else if (type === 'wrong') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(200, now);
+      osc.frequency.linearRampToValueAtTime(140, now + 0.3);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      osc.start(now); osc.stop(now + 0.3);
+    } else if (type === 'tick') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(850, now);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.start(now); osc.stop(now + 0.04);
+    } else if (type === 'win') {
+      osc.type = 'triangle';
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+      });
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+      osc.start(now); osc.stop(now + 0.55);
+    }
+  }
+
+  function checkAnswer(choice) {
+    if (choice === 'B') {
+      playSound('correct');
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('wheel-screen').classList.remove('hidden');
+      document.getElementById('stage-label').textContent = '階段 2：食物大轉盤';
+    } else {
+      playSound('wrong');
+      document.getElementById('wrong-modal').style.display = 'flex';
+    }
+  }
+
+  function closeWrongModal() {
+    document.getElementById('wrong-modal').style.display = 'none';
+  }
+
+  function drawCutePumpkinUpright(ctx, x, y, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    const s = size / 100;
+    ctx.scale(s, s);
+    ctx.translate(-50, -54);
+
+    ctx.fillStyle = '#558b2f';
+    ctx.beginPath();
+    ctx.moveTo(46, 28);
+    ctx.quadraticCurveTo(50, 12, 60, 15);
+    ctx.quadraticCurveTo(56, 23, 54, 28);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ef6c00';
+    ctx.beginPath(); ctx.ellipse(30, 56, 17, 25, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(70, 56, 17, 25, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#f57c00';
+    ctx.beginPath(); ctx.ellipse(40, 56, 16, 27, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(60, 56, 16, 27, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#ff9800';
+    ctx.beginPath(); ctx.ellipse(50, 56, 15, 28, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.beginPath(); ctx.ellipse(44, 47, 3.5, 11, -0.1, 0, Math.PI * 2); ctx.fill();
+
+    ctx.restore();
+  }
+
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const numSlices = SLICES.length;
+  const arcSize = (2 * Math.PI) / numSlices;
+  let currentRotation = 0;
+  let isSpinning = false;
+
+  function drawWheel() {
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = centerX - 10;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = 0; i < numSlices; i++) {
+      const angle = currentRotation + i * arcSize;
+      const midAngle = angle + arcSize / 2;
+
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, radius, angle, angle + arcSize);
+      ctx.closePath();
+      ctx.fillStyle = SLICES[i].color;
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      const contentDist = radius * 0.65;
+      const itemX = centerX + Math.cos(midAngle) * contentDist;
+      const itemY = centerY + Math.sin(midAngle) * contentDist;
+
+      ctx.save();
+      ctx.translate(itemX, itemY);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // 放大版水果圖案
+      if (SLICES[i].type === 'pumpkin') {
+        drawCutePumpkinUpright(ctx, 0, -28, 92);
+      } else {
+        ctx.font = '86px sans-serif';
+        ctx.fillText(SLICES[i].emoji, 0, -28);
+      }
+
+      // 放大版文字名稱
+      const fontSize = SLICES[i].name.length >= 4 ? 27 : 32;
+      ctx.font = `900 ${fontSize}px "PingFang TC", "Microsoft JhengHei", sans-serif`;
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.strokeText(SLICES[i].name, 0, 38);
+      ctx.fillStyle = '#37474f';
+      ctx.fillText(SLICES[i].name, 0, 38);
+
+      ctx.restore();
+    }
+  }
+
+  function spinWheel() {
+    if (isSpinning) return;
+    isSpinning = true;
+    document.getElementById('spin-btn').disabled = true;
+
+    const spinDuration = 4000;
+    const extraSpins = (5 + Math.random() * 3) * 2 * Math.PI;
+    const startRotation = currentRotation;
+    const targetRotation = startRotation + extraSpins;
+    const startTime = performance.now();
+    let lastTickIndex = -1;
+
+    function animate(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / spinDuration, 1);
+      const easeOut = 1 - Math.pow(1 - progress, 3);
+      currentRotation = startRotation + (targetRotation - startRotation) * easeOut;
+
+      drawWheel();
+
+      const currentTick = Math.floor((currentRotation % (2 * Math.PI)) / arcSize);
+      if (currentTick !== lastTickIndex) {
+        playSound('tick');
+        lastTickIndex = currentTick;
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        isSpinning = false;
+        document.getElementById('spin-btn').disabled = false;
+        determineWinner();
+      }
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  function determineWinner() {
+    const pointerAngle = (1.5 * Math.PI - (currentRotation % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    const winningIndex = Math.floor(pointerAngle / arcSize) % numSlices;
+    const winner = SLICES[winningIndex];
+
+    playSound('win');
+    const emojiContainer = document.getElementById('res-emoji');
+    if (winner.type === 'pumpkin') {
+      emojiContainer.innerHTML = CUTE_PUMPKIN_SVG;
+    } else {
+      emojiContainer.textContent = winner.emoji;
+    }
+    document.getElementById('res-name').textContent = `抽中：${winner.name}！`;
+    document.getElementById('result-modal').style.display = 'flex';
+  }
+
+  function closeResultModal() {
+    document.getElementById('result-modal').style.display = 'none';
+  }
+
+  function resetToQuiz() {
+    document.getElementById('result-modal').style.display = 'none';
+    document.getElementById('wrong-modal').style.display = 'none';
+    document.getElementById('wheel-screen').classList.add('hidden');
+    document.getElementById('quiz-screen').classList.remove('hidden');
+    document.getElementById('stage-label').textContent = '階段 1：小螞蟻問答';
+  }
+
+  drawWheel();
+</script>
+</body>
+</html>
